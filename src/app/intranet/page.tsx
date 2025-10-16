@@ -1,30 +1,58 @@
-"use client"
+"use client";
 
-import { useRouter } from "next/navigation"
-import { toast } from "sonner"
+import { useSession, signIn, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
-import { useEffect } from "react"
+export default function HomePage() {
+  const { data: session } = useSession();
+  const router = useRouter();
 
-const IntranetPage = () => {
-  const router = useRouter()
-  function sleep(ms: number | undefined) {
-    return new Promise((resolve) => setTimeout(resolve, ms))
+  if (!session) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-gray-900 text-white">
+        <h1 className="text-3xl mb-4">Você não está logado.</h1>
+        <button
+          onClick={() => signIn()}
+          className="bg-blue-600 px-4 py-2 rounded hover:bg-blue-700 transition"
+        >
+          Fazer login
+        </button>
+      </div>
+    );
   }
 
-  useEffect(() => {
-    async function handleRedirect() {
-      await sleep(10000);
-      toast.error("Acesso negado. Faça login para continuar.");
-      router.push("/");
-    }
-    handleRedirect();
-  }, [router]);
+  const handleSignOut = async () => {
+    await signOut({ redirect: false });
+    window.location.href = "/";
+  };
+
+  const handleAdminAction = () => {
+    router.push("/admin/pending");
+  };
+
+  const userName = session.user?.name || "Usuário";
+  const userRole = session.user?.role || "user";
 
   return (
-    <div>
-      Acesso apenas logado.
-    </div>
-  )
-}
+    <div className="flex flex-col items-center justify-center h-screen bg-gray-900 text-white text-center">
+      <h1 className="text-4xl mb-2">Olá, {userName}</h1>
+      <p className="text-gray-400 mb-6">Cargo: {userRole}</p>
 
-export default IntranetPage
+      {userRole === "admin" && (
+        <button
+          onClick={handleAdminAction}
+          className="bg-green-600 px-4 py-2 rounded hover:bg-green-700 transition mb-4"
+        >
+          Gerenciar usuários pendentes
+        </button>
+      )}
+
+      <button
+        onClick={handleSignOut}
+        className="bg-red-600 px-4 py-2 rounded hover:bg-red-700 transition"
+      >
+        Sair
+      </button>
+    </div>
+  );
+}

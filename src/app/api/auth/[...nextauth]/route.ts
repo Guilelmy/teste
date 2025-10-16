@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-const handler = NextAuth({
+export const authOptions = {
   providers: [
     CredentialsProvider({
       name: "credentials",
@@ -34,24 +34,53 @@ const handler = NextAuth({
         }
 
         if (user.status !== "APPROVED") {
-          throw new Error("Sua conta ainda não foi aprovada pelo administrador.");
+          throw new Error(
+            "Sua conta ainda não foi aprovada pelo administrador."
+          );
         }
 
+        // Retorna os dados que vão para o token
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
+          status: user.status,
         };
       },
     }),
   ],
+
   session: {
     strategy: "jwt",
   },
-  pages: {
-    signIn: "/", // login fica na página principal
-  },
-});
 
+  pages: {
+    signIn: "/", // página de login
+  },
+
+  callbacks: {
+    async jwt({ token, user }) {
+      // O JWT é gerado no login
+      if (user) {
+        token.id = user.id;
+        token.role = user.role;
+        token.status = user.status;
+      }
+      return token;
+    },
+
+    async session({ session, token }) {
+      // Passa os dados do token para a sessão (visível no client)
+      if (session.user) {
+        session.user.id = token.id;
+        session.user.role = token.role;
+        session.user.status = token.status;
+      }
+      return session;
+    },
+  },
+};
+
+const handler = NextAuth(authOptions);
 export { handler as GET, handler as POST };
